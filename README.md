@@ -30,16 +30,18 @@ npm audit        # Check installed dependencies for known advisories
 
 ```text
 src/app/                         Next.js routes and root layout
-src/app/(workspace)/             Main workspace routes
-src/app/admin/                   Standalone admin demo route
-src/app/employee/                Standalone employee demo route
+src/app/(workspace)/             Manager and shared workspace routes
+src/app/(portals)/admin/         Standalone admin portal route (/admin)
+src/app/(portals)/employee/      Standalone employee portal route (/employee)
 src/components/navigation/       Workspace shell and navigation
-src/components/workspace/admin/  Admin reconciliation and import UI
-src/components/workspace/employee/ Employee self-entry UI
+src/components/portals/admin/    Admin reconciliation and import UI
+src/components/portals/employee/ Employee self-entry UI
 src/components/workspace/timesheets/ Manager timesheet UI
 src/lib/                         Demo data, domain rules, parsing, storage helpers
 public/images/                   Static UI assets
 ```
+
+The route groups keep the three experiences organized without changing their URLs: `/admin` and `/employee` are standalone portals; the remaining product routes use the manager/workspace shell.
 
 ## Data and security
 
