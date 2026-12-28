@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   Timer,
 } from "lucide-react";
@@ -44,8 +45,8 @@ const THEME_STORAGE_KEY = "workora_theme_v1";
 const INITIAL_NOTIFICATIONS = [
   {
     id: "n1",
-    title: "November 2026 report loaded",
-    desc: "162 punch records imported for 9 Costaff employees (01/11–30/11/2026).",
+    title: "Sample report loaded",
+    desc: "Synthetic punch records are ready for the local demo.",
     time: "Just now",
     unread: true,
     href: "/time-sheets",
@@ -61,7 +62,7 @@ const INITIAL_NOTIFICATIONS = [
   {
     id: "n3",
     title: "Attendance report synced",
-    desc: "Report prepared on 01/12/2026 at 11:41 (Costaff Global).",
+    desc: "Sample attendance records are ready to review.",
     time: "Today",
     unread: false,
     href: "/schedules",
@@ -73,7 +74,7 @@ export default function TopHeader({
   onOpenCommandPalette,
   onMenuClick,
   mobileMenuOpen = false,
-  userInitials = "KC",
+  userInitials = "SE",
 }) {
   const router = useRouter();
   const [isDark, setIsDark] = useState(false);
@@ -284,7 +285,7 @@ export default function TopHeader({
               <button
                 type="button"
                 aria-label="User profile menu"
-                title="Krishna Chaitanya (00014892)"
+                title="Sample Employee 01 (DEMO-001)"
                 className="ml-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-blue-400/40 bg-[#2563eb] text-[11px] font-bold text-white hover:opacity-90"
               >
                 {userInitials}
@@ -293,10 +294,10 @@ export default function TopHeader({
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="font-normal">
                 <div className="text-xs font-semibold text-[var(--text-primary)]">
-                  Krishna Chaitanya
+                  Sample Employee 01
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)]">
-                  00014892 • Costaff Global Pvt Ltd
+                  DEMO-001 • Sample Department
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -315,6 +316,15 @@ export default function TopHeader({
               <DropdownMenuItem onSelect={() => router.push("/reports")}>
                 <BarChart3 className="h-3.5 w-3.5" />
                 <span>Reports</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => router.push("/employee")}>
+                <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="font-semibold">Switch to Employee Portal</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push("/admin")}>
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--primary-text)]" />
+                <span className="font-semibold">Switch to Admin Console</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={toggleTheme}>

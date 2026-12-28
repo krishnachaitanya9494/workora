@@ -2,7 +2,7 @@
  * Workora Enterprise Timesheet Management — Domain Model, Business Rules & Mock Service.
  *
  * Relationship Hierarchy:
- * Staffing Company (Costaff Global) -> Client -> Project -> Employee Deployment -> Timesheet -> Time Entry
+ * Staffing Company -> Client -> Project -> Employee Deployment -> Timesheet -> Time Entry
  *
  * All business rules (schedules, break policies, deadlines, overtime thresholds, overnight allowance)
  * live here so UI components stay clean and API integration can replace localStorage seamlessly.
@@ -11,9 +11,9 @@
 import { buildPunchTeamTimesheets, buildPunchTimeRecords } from "./punchReportData";
 
 export const STAFFING_COMPANY = {
-  id: "SC-COSTAFF",
-  name: "Costaff Global Pvt Ltd",
-  code: "CG",
+  id: "SC-DEMO",
+  name: "Sample Staffing Company",
+  code: "DEMO",
 };
 
 export const TS_STORAGE_KEYS = {
@@ -52,9 +52,9 @@ export const WORK_LOCATIONS = [
 
 export const CLIENTS = [
   {
-    id: "CLI-COSTAFF",
-    name: "Costaff Global",
-    code: "CG",
+    id: "CLI-DEMO",
+    name: "Sample Client",
+    code: "DEMO",
     submissionDeadline: "Friday 6:00 PM IST",
     standardShiftHours: 9,
     defaultBreakMinutes: 60,
@@ -68,23 +68,23 @@ export const CLIENTS = [
 ];
 
 /**
- * Primary logged-in employee profile derived from the uploaded punch report.
+ * Primary sample employee profile for the local demo.
  */
 export const CURRENT_EMPLOYEE = {
-  employeeId: "00014892",
-  name: "Krishna Chaitanya",
-  role: "Costaff Global Pvt Ltd",
+  employeeId: "DEMO-001",
+  name: "Sample Employee 01",
+  role: "Sample Employee",
   email: "—",
-  department: "Costaff Global Pvt Ltd",
+  department: "Sample Department",
   staffingCompany: STAFFING_COMPANY.name,
   workLocation: "Not specified",
-  reportingManager: "Costaff Global Pvt Ltd",
-  clientManager: "Costaff Global",
+  reportingManager: "Sample Manager",
+  clientManager: "Sample Client",
   assignments: [
     {
-      id: "DEP-00014892-1",
-      clientId: "CLI-COSTAFF",
-      clientName: "Costaff Global",
+      id: "DEP-DEMO-001-1",
+      clientId: "CLI-DEMO",
+      clientName: "Sample Client",
       projectId: "PRJ-GENERAL",
       projectName: "General",
       workLocation: "Not specified",
@@ -366,7 +366,7 @@ export function computeWeeklySummary(entries, weekDays, expectedDailyNetHours = 
 }
 
 /**
- * Seeds initial entries for Krishna Chaitanya (00014892) from the uploaded punch report.
+ * Seeds initial entries for the first synthetic demo employee.
  */
 export function buildInitialMyEntries() {
   return buildPunchTimeRecords()
@@ -403,7 +403,7 @@ export function buildInitialHistory() {
       actor: "Report (01/12/2026 at 11:41)",
       timestamp: "Dec 01, 2026, 11:41 AM",
       status: "Submitted",
-      notes: "First and Last Record Details Report imported for 9 Costaff employees (162 punch rows).",
+      notes: "Synthetic sample attendance records for the local demo.",
     },
   ];
 }

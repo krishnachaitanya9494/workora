@@ -59,6 +59,11 @@ import {
   detectPunchAnomalies,
   parseUploadedPunchRows,
 } from "@/lib/punchReportData";
+import {
+  RECONCILIATION_TOLERANCE_MINUTES,
+  SELF_STORAGE_KEY,
+  buildInitialSelfEntries,
+} from "@/lib/reconciliation";
 
 const STORAGE_EMPLOYEES = STORAGE_KEYS.EMPLOYEES;
 const STORAGE_RECORDS = STORAGE_KEYS.RECORDS;
@@ -216,6 +221,14 @@ export default function MyTimesheetView() {
     STORAGE_RECORDS,
     null
   );
+  const [selfEntries, setSelfEntries, selfLoaded] = useLocalStorage(
+    SELF_STORAGE_KEY,
+    null
+  );
+  const [selfDraftStart, setSelfDraftStart] = useState("09:00");
+  const [selfDraftEnd, setSelfDraftEnd] = useState("18:00");
+  const [selfDraftBreak, setSelfDraftBreak] = useState("60");
+  const [selfDraftNotes, setSelfDraftNotes] = useState("");
   const [timerState, setTimerState] = useLocalStorage(STORAGE_TIMER, {
     running: false,
     startedAt: null,
@@ -309,12 +322,43 @@ export default function MyTimesheetView() {
     );
   };
 
-  // Seed real punch report data only after localStorage finishes loading
+  // Seed synthetic punch data and initial self-entries after localStorage hydrates
   useEffect(() => {
-    if (!empLoaded || !recLoaded) return;
+    if (!empLoaded || !recLoaded || !selfLoaded) return;
     if (employees === null) setEmployees(PUNCH_EMPLOYEES);
-    if (records === null) setRecords(buildPunchTimeRecords());
-  }, [empLoaded, recLoaded, employees, records, setEmployees, setRecords]);
+    if (records === null) {
+      const seeded = buildPunchTimeRecords();
+      setRecords(seeded);
+      if (selfEntries === null) {
+        setSelfEntries(buildInitialSelfEntries(seeded));
+      }
+      return;
+    }
+    if (selfEntries === null) {
+      setSelfEntries(buildInitialSelfEntries(records));
+    }
+  }, [empLoaded, recLoaded, selfLoaded, employees, records, selfEntries, setEmployees, setRecords, setSelfEntries]);
+
+  const safeSelfEntries = useMemo(
+    () => (Array.isArray(selfEntries) ? selfEntries : []),
+    [selfEntries]
+  );
+
+  // Sync employee self-entry draft whenever drawer opens for a date
+  useEffect(() => {
+    if (!drawerOpen || !editingId) return;
+    const activeRec = (Array.isArray(records) ? records : []).find(
+      (r) => r.id === editingId
+    );
+    if (!activeRec) return;
+    const existingSelf = safeSelfEntries.find(
+      (s) => s.employeeId === activeRec.employeeId && s.date === activeRec.date
+    );
+    setSelfDraftStart(existingSelf?.startTime || activeRec.startTime || "09:00");
+    setSelfDraftEnd(existingSelf?.endTime || activeRec.endTime || "18:00");
+    setSelfDraftBreak(String(existingSelf?.breakMinutes ?? activeRec.breakMinutes ?? 60));
+    setSelfDraftNotes(existingSelf?.notes || "");
+  }, [drawerOpen, editingId, records, safeSelfEntries]);
 
   // Live ticker for Toggl timer + current-time indicator line
   useEffect(() => {
@@ -1101,11 +1145,7 @@ export default function MyTimesheetView() {
       : anchorDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-[#dbeafe] via-[#e0e7ff] to-[#ccfbf1] text-[var(--text-primary)] dark:from-[#0f172a] dark:via-[#1e1b4b] dark:to-[#042f2e]">
-      <div
-        aria-hidden="true"
-        className="h-[3px] w-full bg-gradient-to-r from-[#2563eb] via-[#6366f1] to-[#14b8a6]"
-      />
+    <div className="min-h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] ">
       {/* Clean Top Employee Selector Bar */}
       <div className="border-b border-[#bfdbfe]/80 bg-white/85 dark:border-[#334155] dark:bg-[#111827]/85">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 md:px-6">
@@ -1124,7 +1164,7 @@ export default function MyTimesheetView() {
                 aria-label="Select employee"
                 className="group inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-[10px] border border-[#c7d2fe] bg-white px-2.5 pr-3 text-left shadow-[var(--shadow-xs)] transition-all hover:border-[var(--primary)] hover:shadow-[var(--shadow-sm)] focus:border-[var(--primary)] focus:outline-none dark:border-[#334155] dark:bg-[#1e293b]"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#0d9488] text-[10px] font-bold text-white shadow-[var(--shadow-xs)]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[10px] font-bold text-white shadow-[var(--shadow-xs)]">
                   {getInitials(selectedEmployee.name)}
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
@@ -1141,7 +1181,7 @@ export default function MyTimesheetView() {
             <DropdownMenuContent
               align="end"
               sideOffset={6}
-              className="max-h-[340px] w-72 overflow-y-auto rounded-[12px] border border-[#c7d2fe]/80 bg-white/95 p-1.5 shadow-xl backdrop-blur-sm dark:border-[#334155] dark:bg-[#1e293b]/95"
+              className="max-h-[340px] w-72 overflow-y-auto rounded-[12px] border border-[#c7d2fe]/80 bg-white/95 p-1.5 shadow-xl dark:border-[#334155] dark:bg-[#1e293b]/95"
             >
               <DropdownMenuLabel className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Switch Employee ({safeEmployees.length})
@@ -1163,7 +1203,7 @@ export default function MyTimesheetView() {
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                         active
-                          ? "bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#0d9488] text-white"
+                          ? "bg-[var(--primary)] text-white"
                           : "bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)]"
                       }`}
                     >
@@ -1458,9 +1498,9 @@ export default function MyTimesheetView() {
             {/* Left Modern Rail: Mini Calendar + Employee Snapshot + Filters */}
             <aside className="flex flex-col gap-3">
               {/* Employee & Monthly Progress Card */}
-              <div className="rounded-[12px] border border-[#c7d2fe] bg-gradient-to-br from-[#eff6ff] via-[#ffffff] to-[#ccfbf1]/70 p-4 shadow-[var(--shadow-sm)] dark:border-[#3730a3]/60 dark:from-[#172554]/80 dark:via-[#1e293b] dark:to-[#134e4a]/60">
+              <div className="rounded-[12px] border border-[#c7d2fe] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] dark:border-[#3730a3]/60 ">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#0d9488] text-xs font-bold text-white shadow-[var(--shadow-xs)]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-xs font-bold text-white shadow-[var(--shadow-xs)]">
                     {getInitials(selectedEmployee.name)}
                   </div>
                   <div className="min-w-0">
@@ -1503,7 +1543,7 @@ export default function MyTimesheetView() {
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-subtle)]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#0d9488] transition-all duration-300"
+                      className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
                       style={{
                         width: `${
                           monthTotal > 0
@@ -1677,7 +1717,7 @@ export default function MyTimesheetView() {
 
               return (
                 <div className="flex flex-col overflow-hidden rounded-[12px] border border-[#bfdbfe] bg-white/95 shadow-[var(--shadow-md)] dark:border-[#334155] dark:bg-[#1e293b]/95">
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#1d4ed8] via-[#4f46e5] to-[#0f766e] px-5 py-3.5 text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0f172a] dark:bg-[#0b1220] px-5 py-3.5 text-white">
                     <div>
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
                         All Employees Matrix
@@ -1862,7 +1902,7 @@ export default function MyTimesheetView() {
                   </div>
 
                   {/* Team Matrix Legend */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-gradient-to-r from-[#eff6ff] via-[#f8fafc] to-[#f0fdfa] px-5 py-2.5 text-[11px] text-[var(--text-muted)] dark:from-[#172554]/40 dark:via-[#1e293b] dark:to-[#134e4a]/30">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-5 py-2.5 text-[11px] text-[var(--text-muted)] ">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="inline-flex items-center gap-1"><span className="rounded bg-emerald-100 px-1 font-mono text-[9px] font-bold text-emerald-800">P</span> Present</span>
                       <span className="inline-flex items-center gap-1"><span className="rounded bg-amber-100 px-1 font-mono text-[9px] font-bold text-amber-800">L</span> Late</span>
@@ -1879,7 +1919,7 @@ export default function MyTimesheetView() {
             })() : viewMode === "month" ? (
               <div className="flex flex-col overflow-hidden rounded-[12px] border border-[#bfdbfe] bg-white/95 shadow-[var(--shadow-md)] dark:border-[#334155] dark:bg-[#1e293b]/95">
                 {/* Gradient Month Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#1d4ed8] via-[#4f46e5] to-[#0f766e] px-5 py-3.5 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0f172a] dark:bg-[#0b1220] px-5 py-3.5 text-white">
                   <div>
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
                       Monthly Timesheet
@@ -1925,7 +1965,7 @@ export default function MyTimesheetView() {
                 {/* Day-of-Week Header + WK Total Column */}
                 <div className="overflow-x-auto">
                   <div className="min-w-[720px]">
-                    <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_76px] border-b border-[var(--border-subtle)] bg-gradient-to-r from-[#eff6ff] via-[#eef2ff] to-[#f0fdfa] text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-secondary)] dark:from-[#172554]/60 dark:via-[#1e1b4b]/50 dark:to-[#134e4a]/50">
+                    <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_76px] border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-secondary)] ">
                       {WEEKDAYS_SHORT.map((w) => (
                         <div key={w} className="px-2.5 py-2 text-center">
                           {w}
@@ -2131,8 +2171,8 @@ export default function MyTimesheetView() {
                                   <div
                                     className={`h-full rounded-full ${
                                       wkOt > 0
-                                        ? "bg-gradient-to-r from-[#f59e0b] to-[#ea580c]"
-                                        : "bg-gradient-to-r from-[#2563eb] to-[#0d9488]"
+                                        ? "bg-amber-500"
+                                        : "bg-[var(--primary)]"
                                     }`}
                                     style={{
                                       width: `${Math.min(
@@ -2157,7 +2197,7 @@ export default function MyTimesheetView() {
                 </div>
 
                 {/* Anchored Monthly Footer with Legend */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-gradient-to-r from-[#eff6ff] via-[#f8fafc] to-[#f0fdfa] px-5 py-3 text-xs dark:from-[#172554]/40 dark:via-[#1e293b] dark:to-[#134e4a]/30">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-5 py-3 text-xs ">
                   <div className="flex flex-wrap items-center gap-3 text-[var(--text-secondary)]">
                     <span className="font-semibold text-[var(--text-primary)]">
                       {monthLoggedDays} day{monthLoggedDays === 1 ? "" : "s"} logged
@@ -2201,7 +2241,7 @@ export default function MyTimesheetView() {
             ) : (
             <div className="flex flex-col overflow-hidden rounded-[12px] border border-[#bfdbfe] bg-white/95 shadow-[var(--shadow-md)] dark:border-[#334155] dark:bg-[#1e293b]/95">
               {/* Top Gradient Summary Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#1d4ed8] via-[#4f46e5] to-[#0f766e] px-5 py-3.5 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0f172a] dark:bg-[#0b1220] px-5 py-3.5 text-white">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
                     Weekly Timesheet
@@ -2258,7 +2298,7 @@ export default function MyTimesheetView() {
                       onClick={() => openNewBlock(day.dateKey)}
                       className={`group flex cursor-pointer flex-col gap-3 px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:px-5 ${
                         day.isToday
-                          ? "bg-gradient-to-r from-[#eff6ff] via-[#eef2ff]/60 to-transparent dark:from-[#172554]/50 dark:to-transparent"
+                          ? "bg-[var(--primary-soft)]/50 "
                           : day.isWeekend
                           ? "bg-[var(--bg-canvas)]/60 hover:bg-[var(--bg-surface-subtle)]/70"
                           : "hover:bg-[#f8fafc] dark:hover:bg-[#263348]/50"
@@ -2269,7 +2309,7 @@ export default function MyTimesheetView() {
                         <div
                           className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] font-bold tabular-nums ${
                             day.isToday
-                              ? "bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-[var(--shadow-xs)]"
+                              ? "bg-[var(--primary)] text-white shadow-[var(--shadow-xs)]"
                               : day.isWeekend
                               ? "border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[var(--text-muted)]"
                               : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
@@ -2396,8 +2436,8 @@ export default function MyTimesheetView() {
                               <div
                                 className={`h-full rounded-full transition-all ${
                                   hasOt
-                                    ? "bg-gradient-to-r from-[#f59e0b] to-[#ea580c]"
-                                    : "bg-gradient-to-r from-[#2563eb] to-[#0d9488]"
+                                    ? "bg-amber-500"
+                                    : "bg-[var(--primary)]"
                                 }`}
                                 style={{ width: `${dayPct}%` }}
                               />
@@ -2424,7 +2464,7 @@ export default function MyTimesheetView() {
               </div>
 
               {/* Clean Anchored Weekly Progress Footer (ZERO blank space) */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-gradient-to-r from-[#eff6ff] via-[#f8fafc] to-[#f0fdfa] px-5 py-3 text-xs dark:from-[#172554]/40 dark:via-[#1e293b] dark:to-[#134e4a]/30">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-5 py-3 text-xs ">
                 <div className="flex items-center gap-2 text-[var(--text-secondary)]">
                   <span className="font-semibold text-[var(--text-primary)]">
                     Week Progress:
@@ -2433,8 +2473,8 @@ export default function MyTimesheetView() {
                     <div
                       className={`h-full rounded-full ${
                         weekTotal > 40
-                          ? "bg-gradient-to-r from-[#f59e0b] to-[#ea580c]"
-                          : "bg-gradient-to-r from-[#2563eb] to-[#0d9488]"
+                          ? "bg-amber-500"
+                          : "bg-[var(--primary)]"
                       }`}
                       style={{
                         width: `${Math.min(100, Math.round((weekTotal / 40) * 100))}%`,
@@ -2609,9 +2649,160 @@ export default function MyTimesheetView() {
                       )}
                     </div>
 
+                    {/* Employee Self-Entry vs Admin Actual Comparison */}
+                    {activeRec && (() => {
+                      const existingSelf = safeSelfEntries.find(
+                        (s) =>
+                          s.employeeId === activeRec.employeeId &&
+                          s.date === activeRec.date
+                      );
+                      const selfCalc = calcShift(
+                        selfDraftStart,
+                        selfDraftEnd,
+                        Number(selfDraftBreak) || 0,
+                        selectedEmployee.dailyCap || 8,
+                        "Work"
+                      );
+                      const selfHrs = existingSelf
+                        ? Number(existingSelf.netHours || 0)
+                        : null;
+                      const adminHrs = Number(activeRec.netHours || 0);
+                      const varMins =
+                        selfHrs !== null ? Math.round((selfHrs - adminHrs) * 60) : null;
+                      const varStatus =
+                        varMins === null
+                          ? "Missing Entry"
+                          : Math.abs(varMins) <= RECONCILIATION_TOLERANCE_MINUTES
+                          ? "Match"
+                          : varMins > 0
+                          ? "Over-reported"
+                          : "Under-reported";
+
+                      const handleSaveSelf = () => {
+                        if (!selfCalc.valid) {
+                          flash(selfCalc.error);
+                          return;
+                        }
+                        const entry = {
+                          id: `SELF-${activeRec.employeeId}-${activeRec.date}`,
+                          employeeId: activeRec.employeeId,
+                          date: activeRec.date,
+                          entryType: "Work",
+                          startTime: selfDraftStart,
+                          endTime: selfDraftEnd,
+                          breakMinutes: Number(selfDraftBreak) || 0,
+                          netHours: selfCalc.netHours,
+                          notes: selfDraftNotes.trim(),
+                          submittedAt: new Date().toISOString(),
+                        };
+                        setSelfEntries((prev) => {
+                          const list = Array.isArray(prev) ? prev : [];
+                          const idx = list.findIndex(
+                            (s) =>
+                              s.employeeId === entry.employeeId &&
+                              s.date === entry.date
+                          );
+                          if (idx >= 0) {
+                            const copy = [...list];
+                            copy[idx] = entry;
+                            return copy;
+                          }
+                          return [...list, entry];
+                        });
+                        flash(
+                          `Saved your self-entry (${selfCalc.netHours}h) for ${activeRec.date}. Variance updated in Admin Portal!`
+                        );
+                      };
+
+                      return (
+                        <div className="space-y-3 rounded-[10px] border border-[#c7d2fe] bg-[var(--bg-canvas)] p-3.5 dark:border-[#3730a3]/60 ">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--primary-text)]">
+                              Employee Self-Entry &amp; Variance
+                            </span>
+                            <span
+                              className={`rounded-[5px] px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                varStatus === "Match"
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                  : varStatus === "Over-reported"
+                                  ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                                  : varStatus === "Under-reported"
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                                  : "bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300"
+                              }`}
+                            >
+                              {varStatus}
+                              {varMins !== null
+                                ? ` (${varMins > 0 ? "+" : ""}${varMins}m)`
+                                : ""}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <label className="space-y-1 text-[10px] font-semibold text-[var(--text-secondary)]">
+                              <span>My Start</span>
+                              <Input
+                                type="time"
+                                value={selfDraftStart}
+                                onChange={(e) => setSelfDraftStart(e.target.value)}
+                                className="h-8 font-mono text-[11px]"
+                              />
+                            </label>
+                            <label className="space-y-1 text-[10px] font-semibold text-[var(--text-secondary)]">
+                              <span>My End</span>
+                              <Input
+                                type="time"
+                                value={selfDraftEnd}
+                                onChange={(e) => setSelfDraftEnd(e.target.value)}
+                                className="h-8 font-mono text-[11px]"
+                              />
+                            </label>
+                            <label className="space-y-1 text-[10px] font-semibold text-[var(--text-secondary)]">
+                              <span>Break (m)</span>
+                              <Input
+                                type="number"
+                                min="0"
+                                max="360"
+                                value={selfDraftBreak}
+                                onChange={(e) => setSelfDraftBreak(e.target.value)}
+                                className="h-8 font-mono text-[11px]"
+                              />
+                            </label>
+                          </div>
+
+                          <Input
+                            value={selfDraftNotes}
+                            onChange={(e) => setSelfDraftNotes(e.target.value)}
+                            placeholder="Optional note (e.g. client call, WFH, extended deployment)"
+                            className="h-8 text-[11px]"
+                          />
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                              Self:{" "}
+                              <strong className="text-[var(--primary-text)]">
+                                {selfCalc.valid ? `${selfCalc.netHours}h` : "—"}
+                              </strong>{" "}
+                              vs Admin:{" "}
+                              <strong className="text-[var(--text-primary)]">
+                                {adminHrs}h
+                              </strong>
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleSaveSelf}
+                            >
+                              Save My Time
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        Read-only punch record
+                        Admin punch record is read-only
                       </span>
                       <Button
                         type="button"

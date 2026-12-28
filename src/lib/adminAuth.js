@@ -10,10 +10,10 @@ export const ADMIN_STORAGE_KEYS = {
 };
 
 export const DEMO_ADMIN_ACCOUNT = {
-  email: "admin@costaffglobal.com",
-  password: "admin123",
-  name: "Costaff Admin",
-  role: "HR & Operations Admin",
+  email: "admin@example.test",
+  password: "demo-only",
+  name: "Demo Admin",
+  role: "Demo Admin",
 };
 
 export function authenticateAdmin(email, password) {
