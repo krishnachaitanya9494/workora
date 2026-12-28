@@ -15,7 +15,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
   Timer,
   Users,
 } from "lucide-react";
@@ -43,7 +42,6 @@ const NAV_ITEMS = [
   { label: "Schedules", href: "/schedules", Icon: CalendarClock },
   { label: "Reports", href: "/reports", Icon: BarChart3 },
   { label: "Policies", href: "/policies", Icon: Settings },
-  { label: "Admin Console", href: "/admin", Icon: ShieldCheck },
 ];
 
 function NavList({ pathname, collapsed = false, onNavigate }) {

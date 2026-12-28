@@ -25,12 +25,15 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.93.0",
     "tailwind-merge": "^3.7.3",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
