@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode for Tailwind CSS v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   WORKORA — Modern Clean SaaS Color System
+   Slate × Cobalt Blue (#2563EB) × Teal (#0D9488)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Light Theme Canvas & Surfaces */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f1f5f9;
+  --bg-surface-elevated: #ffffff;
+
+  /* Persistent Shell */
+  --bg-shell-header: #0f172a;
+  --bg-shell-sidebar: #111827;
+
+  /* Text Hierarchy */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Borders & Dividers */
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Primary (Modern Cobalt Blue) & Secondary (Teal) */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eff6ff;
+  --primary-text: #1d4ed8;
+
+  --secondary: #0d9488;
+  --secondary-subtle: #f0fdfa;
+  --secondary-text: #0f766e;
+
+  /* Semantic Status Tokens */
+  --status-approved-bg: #ecfdf5;
+  --status-approved-text: #047857;
+  --status-approved-border: #a7f3d0;
+
+  --status-submitted-bg: #eff6ff;
+  --status-submitted-text: #1d4ed8;
+  --status-submitted-border: #bfdbfe;
+
+  --status-pending-bg: #fffbeb;
+  --status-pending-text: #b45309;
+  --status-pending-border: #fde68a;
+
+  --status-rejected-bg: #fef2f2;
+  --status-rejected-text: #b91c1c;
+  --status-rejected-border: #fecaca;
+
+  --status-draft-bg: #f1f5f9;
+  --status-draft-text: #475569;
+  --status-draft-border: #cbd5e1;
+
+  /* Compatibility Aliases */
+  --status-in-progress-bg: var(--status-submitted-bg);
+  --status-in-progress-text: var(--status-submitted-text);
+  --status-in-progress-border: var(--status-submitted-border);
+  --status-completed-bg: var(--status-approved-bg);
+  --status-completed-text: var(--status-approved-text);
+  --status-completed-border: var(--status-approved-border);
+
+  /* Layout Dimensions (8px grid) */
+  --sidebar-expanded: 248px;
+  --sidebar-collapsed: 68px;
+  --header-height: 56px;
+  --space-page: 1.5rem;
+  --space-section: 1rem;
+  --space-card: 1.25rem;
+
+  /* Border Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Subtle Elevation */
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08);
+  --shadow-lg: 0 12px 28px -4px rgb(15 23 42 / 0.14);
+}
+
+/* ==========================================================================
+   Dark Theme — Rich Slate × Cobalt Blue × Teal
+   ========================================================================== */
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-surface-subtle: #263348;
+  --bg-surface-elevated: #283548;
+
+  --bg-shell-header: #0b1120;
+  --bg-shell-sidebar: #0d1424;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --border-subtle: #334155;
+  --border-strong: #475569;
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-foreground: #ffffff;
+  --primary-soft: #172554;
+  --primary-text: #93c5fd;
+
+  --secondary: #2dd4bf;
+  --secondary-subtle: #134e4a;
+  --secondary-text: #5eead4;
+
+  --status-approved-bg: #06281e;
+  --status-approved-text: #6ee7b7;
+  --status-approved-border: #065f46;
+
+  --status-submitted-bg: #172554;
+  --status-submitted-text: #93c5fd;
+  --status-submitted-border: #1e40af;
+
+  --status-pending-bg: #352308;
+  --status-pending-text: #fcd34d;
+  --status-pending-border: #78350f;
+
+  --status-rejected-bg: #351316;
+  --status-rejected-text: #fca5a5;
+  --status-rejected-border: #7f1d1d;
+
+  --status-draft-bg: #263348;
+  --status-draft-text: #cbd5e1;
+  --status-draft-border: #475569;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 12px 28px -4px rgb(0 0 0 / 0.65);
+}
+
+/* ==========================================================================
+   Tailwind CSS v4 Theme Mapping
+   ========================================================================== */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular,
+    Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+}
+
+/* ==========================================================================
+   Base Document Styles
+   ========================================================================== */
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
